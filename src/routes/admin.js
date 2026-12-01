@@ -10,8 +10,19 @@ router.get('/export', async (req, res) => {
   try {
     const [users, projects, tasks, comments, labels, taskLabels, activities, notifications] = await Promise.all([
       db.query('SELECT id, name, email, role, created_at FROM users'),
-      db.query('SELECT * FROM projects'),
-      db.query('SELECT * FROM tasks'),
+      db.query(`
+        SELECT id, name, description, color,
+          to_char(due_date, 'YYYY-MM-DD') AS due_date,
+          created_by, created_at
+        FROM projects
+      `),
+      db.query(`
+        SELECT id, title, description, project_id, assignee_id,
+          priority, status,
+          to_char(due_date, 'YYYY-MM-DD') AS due_date,
+          created_by, created_at
+        FROM tasks
+      `),
       db.query('SELECT * FROM comments'),
       db.query('SELECT * FROM labels'),
       db.query('SELECT * FROM task_labels'),
