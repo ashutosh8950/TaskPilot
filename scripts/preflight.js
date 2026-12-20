@@ -95,6 +95,9 @@ function checkNodeSyntax() {
     'src/routes/projects.js',
     'src/routes/tasks.js',
     'scripts/preflight.js',
+    'playwright.config.js',
+    'e2e/global.setup.js',
+    'e2e/smoke.spec.js',
     'public/js/app.js',
     'public/js/effects.js'
   ];

@@ -8,3 +8,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+playwright-report/
+test-results/
+e2e/.auth/

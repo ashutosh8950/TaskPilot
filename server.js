@@ -69,9 +69,14 @@ app.use((err, req, res, next) => {
 });
 
 // Rate limiting for auth routes
+const parsedAuthRateLimitMax = Number(process.env.AUTH_RATE_LIMIT_MAX);
+const authRateLimitMax = process.env.NODE_ENV !== 'production' &&
+  Number.isInteger(parsedAuthRateLimitMax) && parsedAuthRateLimitMax > 0
+  ? parsedAuthRateLimitMax
+  : 20;
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20,
+  max: authRateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests, please try again later' }

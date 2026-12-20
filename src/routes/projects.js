@@ -37,7 +37,7 @@ router.param('id', (req, res, next, id) => {
 const mapProject = p => ({
   id: p.id, name: p.name, description: p.description,
   color: p.color,
-  due_date: p.due_date ? p.due_date.toISOString().split('T')[0] : null,
+  due_date: p.due_date || null,
   created_by: p.created_by, created_at: p.created_at
 });
 

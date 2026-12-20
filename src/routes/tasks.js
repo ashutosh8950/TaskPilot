@@ -48,7 +48,7 @@ const mapTask = t => ({
   id: t.id, title: t.title, description: t.description,
   project_id: t.project_id, assignee_id: t.assignee_id,
   priority: t.priority, status: t.status,
-  due_date: t.due_date ? t.due_date.toISOString().split('T')[0] : null,
+  due_date: t.due_date || null,
   created_by: t.created_by, created_at: t.created_at,
   labels: Array.isArray(t.labels) ? t.labels : []
 });
