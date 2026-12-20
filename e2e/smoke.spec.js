@@ -50,7 +50,7 @@ test.describe('admin smoke', () => {
     await expect(page.locator('#dash-stats')).toBeVisible();
     await expect(page.locator('#dash-stats .stat-card').nth(0).locator('.stat-value')).toHaveText('3');
     await expect(page.locator('#dash-stats .stat-card').nth(1).locator('.stat-value')).toHaveText('8');
-    await expect(page.locator('#dash-progress')).toContainText('Overall completion');
+    await expect(page.locator('#dash-stats .completion-ring-label')).toHaveText('Overall completion');
     assertNoErrors(errors);
   });
 
@@ -87,7 +87,19 @@ test.describe('admin smoke', () => {
     await navigate(page, 'tasks');
     const card = page.locator('#tasks-kanban .kanban-col[data-status="todo"] .task-card').first();
     const taskId = await card.getAttribute('data-task-id');
-    await card.dragTo(page.locator('#tasks-kanban .kanban-col[data-status="done"]'));
+    const target = page.locator('#tasks-kanban .kanban-col[data-status="done"] .kanban-col-header');
+
+    await card.hover();
+    await page.mouse.down();
+    await target.hover();
+    await target.hover({ position: { x: 20, y: 20 } });
+    const patchResponsePromise = page.waitForResponse(response =>
+      response.request().method() === 'PATCH' &&
+      response.url().endsWith(`/api/tasks/${taskId}/status`)
+    );
+    await page.mouse.up();
+    const patchResponse = await patchResponsePromise;
+    expect(patchResponse.ok()).toBe(true);
 
     await expect.poll(async () => page.evaluate(async id => {
       const token = localStorage.getItem('token');

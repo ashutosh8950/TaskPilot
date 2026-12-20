@@ -7,7 +7,8 @@ module.exports = defineConfig({
   reporter: [['html', { open: 'never' }], ['list']],
   globalSetup: './e2e/global.setup.js',
   use: {
-    baseURL: 'http://127.0.0.1:3100'
+    baseURL: 'http://127.0.0.1:3100',
+    trace: 'retain-on-failure'
   },
   webServer: {
     command: 'node server.js',
