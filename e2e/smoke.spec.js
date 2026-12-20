@@ -86,34 +86,46 @@ test.describe('admin smoke', () => {
   test('dragging To Do to Done updates status through the API', async ({ page }) => {
     await page.goto('/');
     await navigate(page, 'tasks');
-    const card = page.locator('#tasks-kanban .kanban-col[data-status="todo"] .task-card').first();
-    const taskId = await card.getAttribute('data-task-id');
+    const source = page.locator('#tasks-kanban .kanban-col[data-status="todo"] .task-card[draggable="true"]').first();
+    await expect(source).toBeVisible();
+    await expect(source).toHaveAttribute('draggable', 'true');
+    const taskId = await source.getAttribute('data-task-id');
+
+    const diagnostics = [];
+    page.on('console', message => diagnostics.push(`console:${message.type()}:${message.text()}`));
+    page.on('pageerror', error => diagnostics.push(`pageerror:${error.message}`));
+    page.on('request', request => diagnostics.push(`request:${request.method()}:${request.url()}`));
+
     const patchResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'PATCH' &&
       response.url().endsWith(`/api/tasks/${taskId}/status`)
     );
 
-    await page.evaluate(id => {
-      const source = document.querySelector(`[data-task-id="${id}"]`);
+    await source.evaluate((element, id) => {
       const target = document.querySelector('#tasks-kanban .kanban-col[data-status="done"]');
-      if (!source || !target) throw new Error('Drag source or target not found');
+      if (!target) throw new Error('Drag target not found');
 
       const dataTransfer = new DataTransfer();
-      const dispatch = (type, element) => element.dispatchEvent(new DragEvent(type, {
+      const dispatch = (type, eventElement) => eventElement.dispatchEvent(new DragEvent(type, {
         bubbles: true,
         cancelable: true,
         dataTransfer
       }));
 
-      dispatch('dragstart', source);
+      dispatch('dragstart', element);
       dispatch('dragenter', target);
       dispatch('dragover', target);
       dispatch('drop', target);
-      dispatch('dragend', source);
+      dispatch('dragend', element);
     }, taskId);
 
-    const patchResponse = await patchResponsePromise;
-    expect(patchResponse.ok()).toBe(true);
+    let patchResponse;
+    try {
+      patchResponse = await patchResponsePromise;
+    } catch (error) {
+      throw new Error(`PATCH /api/tasks/${taskId}/status was not received.\n${diagnostics.join('\n')}`, { cause: error });
+    }
+    expect(patchResponse.ok(), diagnostics.join('\n')).toBe(true);
 
     await expect.poll(async () => page.evaluate(async id => {
       const token = localStorage.getItem('token');
