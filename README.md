@@ -38,25 +38,46 @@ Open `http://localhost:3000`.
 | `DB_POOL_MAX` | No | `5` | Maximum PostgreSQL pool size. |
 | `DB_REJECT_UNAUTHORIZED` | No | `true` | PostgreSQL TLS certificate verification in production. |
 | `FRONTEND_URL` | No | empty | Comma-separated allowed production CORS origin(s). |
-| `ALLOW_REGISTRATION` | No | `true` | Set to `false` to disable public registration. |
+| `ALLOW_REGISTRATION` | No | `true` | Set to `false` to close public registration once the first account exists; an empty database still allows creating the first admin. |
 | `TEST_DATABASE_URL` | Tests only | — | Disposable test database URL. It must be localhost or have `test` in the database name. |
 
 ## API reference
 
-All endpoints except health and authentication require `Authorization: Bearer <token>`.
+Every endpoint requires `Authorization: Bearer <token>` except `GET /api/health`, `POST /api/auth/register`, and `POST /api/auth/login`.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET/POST | `/api/auth/me`, `/api/auth/register` | Current user and registration |
+| POST | `/api/auth/register` | Register a user; the first user becomes admin |
 | POST | `/api/auth/login` | Sign in |
+| GET | `/api/auth/me` | Current user |
 | POST | `/api/auth/change-password` | Change password |
-| GET/POST/PUT/DELETE | `/api/projects`, `/api/projects/:id` | Project access and administration |
+| GET | `/api/projects` | List projects |
+| POST | `/api/projects` | Admin creates a project |
 | GET | `/api/projects/stats` | Per-project total and completed task counts |
+| GET | `/api/projects/:id` | Read one project |
+| PUT | `/api/projects/:id` | Admin updates a project |
+| DELETE | `/api/projects/:id` | Admin deletes a project |
 | GET | `/api/dashboard/summary` | Dashboard totals, current-user task counts, and capped overdue tasks |
-| GET/POST/PUT/PATCH/DELETE | `/api/tasks`, `/api/tasks/:id`, `/api/tasks/:id/status` | Task CRUD and status updates |
-| GET/POST/PUT/DELETE | `/api/tasks/:taskId/comments`, `/api/comments/:id` | Task comments |
-| GET | `/api/members`, `/api/activities`, `/api/labels` | Workspace data |
-| POST | `/api/members/:id/reset-password` | Admin-only member password reset; returns a one-time temporary password |
+| GET | `/api/tasks` | List tasks |
+| POST | `/api/tasks` | Create a task |
+| GET | `/api/tasks/:id` | Read one task |
+| PUT | `/api/tasks/:id` | Update a task when allowed by creator, assignee, or admin role |
+| PATCH | `/api/tasks/:id/status` | Update task status when allowed by creator, assignee, or admin role |
+| DELETE | `/api/tasks/:id` | Delete a task when allowed by creator, assignee, or admin role |
+| GET | `/api/tasks/:taskId/comments` | List comments for a task |
+| POST | `/api/tasks/:taskId/comments` | Add a comment to a task |
+| PUT | `/api/comments/:id` | Edit the current user's comment |
+| DELETE | `/api/comments/:id` | Delete the current user's comment or any comment as admin |
+| GET | `/api/members` | List workspace members |
+| POST | `/api/members` | Admin creates a member or admin account |
+| PUT | `/api/members/:id/role` | Admin changes a member role |
+| DELETE | `/api/members/:id` | Admin removes a member |
+| POST | `/api/members/:id/reset-password` | Admin resets a member password; returns a one-time temporary password |
+| GET | `/api/activities` | Recent workspace activity |
+| GET | `/api/labels` | List labels |
+| POST | `/api/labels` | Admin creates a label |
+| DELETE | `/api/labels/:id` | Admin deletes a label |
+| PUT | `/api/tasks/:taskId/labels` | Update a task's labels when allowed by creator, assignee, or admin role |
 | GET | `/api/admin/export` | Admin-only JSON workspace backup download |
 | GET | `/api/notifications?unread=true&page=1&limit=50` | Own notifications, newest first |
 | GET | `/api/notifications/unread-count` | Cheap unread count |

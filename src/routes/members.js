@@ -34,8 +34,18 @@ router.get('/', async (req, res) => {
 // POST /api/members  (admin creates member directly)
 router.post('/', adminOnly, async (req, res) => {
   const { name, email, password, role } = req.body;
-  const cleanName = String(name || '').trim();
-  const cleanEmail = normalizeEmail(email);
+  if ((name !== undefined && typeof name !== 'string') ||
+      (email !== undefined && typeof email !== 'string')) {
+    return res.status(400).json({ error: 'Name and email are required' });
+  }
+  if (password !== undefined && typeof password !== 'string') {
+    return res.status(400).json({ error: 'Password must be a string' });
+  }
+  if (role !== undefined && !['admin', 'member'].includes(role)) {
+    return res.status(400).json({ error: 'Invalid role. Must be admin or member' });
+  }
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  const cleanEmail = typeof email === 'string' ? normalizeEmail(email) : '';
   const providedPassword = typeof password === 'string' ? password.trim() : '';
   if (!cleanName || !cleanEmail)
     return res.status(400).json({ error: 'Name and email are required' });
@@ -55,7 +65,7 @@ router.post('/', adminOnly, async (req, res) => {
     if (pwd.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
     if (pwd.length > 72) return res.status(400).json({ error: 'Password must be 72 characters or less' });
     const hash = await bcrypt.hash(pwd, 10);
-    const validRole = ['admin', 'member'].includes(role) ? role : 'member';
+    const validRole = role === undefined ? 'member' : role;
     const r = await db.query(
       `INSERT INTO users (name,email,password_hash,role) VALUES ($1,$2,$3,$4) RETURNING *`,
       [cleanName, cleanEmail, hash, validRole]

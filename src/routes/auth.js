@@ -24,8 +24,12 @@ const signToken = u => jwt.sign(
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   const { name, email, password } = req.body;
-  const cleanName = String(name || '').trim();
-  const cleanEmail = normalizeEmail(email);
+  if ((name !== undefined && typeof name !== 'string') ||
+      (email !== undefined && typeof email !== 'string')) {
+    return res.status(400).json({ error: 'All fields are required' });
+  }
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  const cleanEmail = typeof email === 'string' ? normalizeEmail(email) : '';
   if (!cleanName || !cleanEmail || !password)
     return res.status(400).json({ error: 'All fields are required' });
   if (typeof password !== 'string')
@@ -93,6 +97,8 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Email must be 254 characters or less' });
   if (typeof password !== 'string')
     return res.status(400).json({ error: 'Password must be a string' });
+  if (password.length > 72)
+    return res.status(401).json({ error: 'Invalid email or password' });
   try {
     const r = await db.query('SELECT * FROM users WHERE email=$1', [cleanEmail]);
     if (!r.rows.length) return res.status(401).json({ error: 'Invalid email or password' });

@@ -28,10 +28,11 @@ function parsePositiveInteger(value) {
 }
 
 function normalizeDate(value) {
-  if (!value) return null;
+  if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string' || !DATE_REGEX.test(value)) return undefined;
   const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? undefined : value;
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return undefined;
+  return value;
 }
 
 function normalizeOptionalUuid(value) {
@@ -72,6 +73,9 @@ router.get('/', async (req, res) => {
     const stringParams = ['q', 'projectId', 'status', 'priority', 'assigneeId', 'createdBy', 'labelId', 'sort', 'order', 'page', 'limit'];
     const invalidType = stringParams.find(key => hasParam(key) && typeof req.query[key] !== 'string');
     if (invalidType) return res.status(400).json({ error: `${invalidType} must be a single string value` });
+    if (hasParam('q') && req.query.q.length > 100) {
+      return res.status(400).json({ error: 'q must be 100 characters or fewer' });
+    }
 
     if (hasParam('projectId') && !UUID_REGEX.test(req.query.projectId)) {
       return res.status(400).json({ error: 'Invalid project id' });

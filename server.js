@@ -56,7 +56,10 @@ app.use(cors({
 }));
 
 // Request logging
-app.use(morgan(config.isProduction ? 'combined' : 'dev'));
+morgan.token('url-no-query', req => (req.originalUrl || req.url || '').split('?')[0]);
+const devLogFormat = ':method :url-no-query :status :response-time ms - :res[content-length]';
+const combinedLogFormat = ':remote-addr - :remote-user [:date[clf]] ":method :url-no-query HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent"';
+app.use(morgan(config.isProduction ? combinedLogFormat : devLogFormat));
 
 // Body parser with size limit
 app.use(express.json({ limit: '1mb' }));
@@ -114,7 +117,8 @@ app.get('/api/health', async (req, res) => {
       timestamp: new Date().toISOString()
     });
   } catch (err) {
-    res.status(503).json({ status: 'unhealthy', error: err.message });
+    console.error('Health check failed:', err && err.message ? err.message : 'Unknown database error');
+    res.status(503).json({ status: 'unhealthy', error: 'Database unavailable' });
   }
 });
 

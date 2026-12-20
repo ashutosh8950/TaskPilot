@@ -82,25 +82,25 @@ function checkStaticAssetWrappers() {
   assert(/<script\b[^>]*src=["']\/js\/effects\.js["'][^>]*>/i.test(html), 'public/index.html must load /js/effects.js with a script src');
 }
 
+function discoverJsFiles(directory) {
+  const absoluteDirectory = filePath(directory);
+  return fs.readdirSync(absoluteDirectory, { withFileTypes: true }).flatMap(entry => {
+    const relativePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return discoverJsFiles(relativePath);
+    return entry.isFile() && path.extname(entry.name) === '.js' ? [relativePath] : [];
+  });
+}
+
 function checkNodeSyntax() {
-  const files = [
+  const files = [...new Set([
     'server.js',
-    'src/config.js',
-    'src/db.js',
-    'src/middleware/adminOnly.js',
-    'src/middleware/auth.js',
-    'src/routes/activities.js',
-    'src/routes/auth.js',
-    'src/routes/members.js',
-    'src/routes/projects.js',
-    'src/routes/tasks.js',
-    'scripts/preflight.js',
     'playwright.config.js',
-    'e2e/global.setup.js',
-    'e2e/smoke.spec.js',
-    'public/js/app.js',
-    'public/js/effects.js'
-  ];
+    'scripts/preflight.js',
+    ...discoverJsFiles('src'),
+    ...discoverJsFiles('public/js'),
+    ...discoverJsFiles('e2e'),
+    ...discoverJsFiles('tests')
+  ])].sort();
 
   for (const file of files) {
     const result = spawnSync(process.execPath, ['--check', file], {
