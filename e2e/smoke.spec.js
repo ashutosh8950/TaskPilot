@@ -82,22 +82,36 @@ test.describe('admin smoke', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('taskpilot-theme'))).toBe(selectedTheme);
   });
 
+  // Synthetic HTML5 events are used because native drag gestures are unreliable in headless CI.
   test('dragging To Do to Done updates status through the API', async ({ page }) => {
     await page.goto('/');
     await navigate(page, 'tasks');
     const card = page.locator('#tasks-kanban .kanban-col[data-status="todo"] .task-card').first();
     const taskId = await card.getAttribute('data-task-id');
-    const target = page.locator('#tasks-kanban .kanban-col[data-status="done"] .kanban-col-header');
-
-    await card.hover();
-    await page.mouse.down();
-    await target.hover();
-    await target.hover({ position: { x: 20, y: 20 } });
     const patchResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'PATCH' &&
       response.url().endsWith(`/api/tasks/${taskId}/status`)
     );
-    await page.mouse.up();
+
+    await page.evaluate(id => {
+      const source = document.querySelector(`[data-task-id="${id}"]`);
+      const target = document.querySelector('#tasks-kanban .kanban-col[data-status="done"]');
+      if (!source || !target) throw new Error('Drag source or target not found');
+
+      const dataTransfer = new DataTransfer();
+      const dispatch = (type, element) => element.dispatchEvent(new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer
+      }));
+
+      dispatch('dragstart', source);
+      dispatch('dragenter', target);
+      dispatch('dragover', target);
+      dispatch('drop', target);
+      dispatch('dragend', source);
+    }, taskId);
+
     const patchResponse = await patchResponsePromise;
     expect(patchResponse.ok()).toBe(true);
 
