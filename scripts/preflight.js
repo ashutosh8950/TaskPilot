@@ -41,6 +41,16 @@ function checkPackage() {
   assert(pkg.engines && pkg.engines.node, 'package.json should define a Node engine range');
 }
 
+function checkOpenApi() {
+  try {
+    const spec = readJson('docs/openapi.json');
+    assert(typeof spec.openapi === 'string', 'docs/openapi.json must define an openapi version');
+    assert(spec.paths && typeof spec.paths === 'object' && Object.keys(spec.paths).length > 0, 'docs/openapi.json must define non-empty paths');
+  } catch (err) {
+    failures.push(`docs/openapi.json must exist and contain valid JSON: ${err.message}`);
+  }
+}
+
 function checkRenderYaml() {
   const renderYaml = fs.readFileSync(filePath('render.yaml'), 'utf8');
 
@@ -116,6 +126,7 @@ function checkNodeSyntax() {
 
 checkConfig();
 checkPackage();
+checkOpenApi();
 checkRenderYaml();
 checkApplicationScript();
 checkStaticAssetWrappers();

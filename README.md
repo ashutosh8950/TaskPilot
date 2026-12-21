@@ -43,7 +43,7 @@ Open `http://localhost:3000`.
 
 ## API reference
 
-Every endpoint requires `Authorization: Bearer <token>` except `GET /api/health`, `POST /api/auth/register`, and `POST /api/auth/login`.
+Workspace endpoints require `Authorization: Bearer <token>` except `GET /api/health`, `POST /api/auth/register`, and `POST /api/auth/login`. The API documentation endpoints are public.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -86,6 +86,10 @@ Every endpoint requires `Authorization: Bearer <token>` except `GET /api/health`
 | GET | `/api/health` | Public database health check |
 
 Dragging a task between Kanban columns sends the same `PATCH /api/tasks/:id/status` request as the status control in task details. The server remains the source of truth for authorization.
+
+## API docs
+
+Open the interactive Swagger UI at `/api/docs`; the raw OpenAPI specification is at `/api/openapi.json`. Every response carries an `X-Request-Id` header, which also appears in server logs.
 
 ## Testing
 

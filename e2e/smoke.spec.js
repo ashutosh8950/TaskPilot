@@ -14,6 +14,17 @@ function assertNoErrors(errors) {
   expect(errors, `Browser errors:\n${errors.join('\n')}`).toEqual([]);
 }
 
+test('public API docs load without CSP violations', async ({ page }) => {
+  const policyViolations = [];
+  page.on('console', message => {
+    if (message.text().includes('Refused to')) policyViolations.push(message.text());
+  });
+
+  await page.goto('/api/docs');
+  await expect(page.locator('.swagger-ui')).toBeVisible({ timeout: 15000 });
+  expect(policyViolations).toEqual([]);
+});
+
 async function navigate(page, pageName) {
   await page.locator(`#nav-${pageName}`).click();
   await expect(page.locator(`#page-${pageName}`)).toBeVisible();

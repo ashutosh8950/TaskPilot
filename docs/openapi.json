@@ -1,0 +1,337 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "TaskPilot API",
+    "version": "1.0.0"
+  },
+  "servers": [{ "url": "/" }],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [
+    { "name": "Auth" },
+    { "name": "Projects" },
+    { "name": "Tasks" },
+    { "name": "Comments" },
+    { "name": "Labels" },
+    { "name": "Members" },
+    { "name": "Notifications" },
+    { "name": "Activities" },
+    { "name": "Dashboard" },
+    { "name": "Admin" },
+    { "name": "Health" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Check API and database health",
+        "security": [],
+        "responses": {
+          "200": { "description": "Database is available", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "example": "healthy" }, "service": { "type": "string" }, "environment": { "type": "string" }, "timestamp": { "type": "string", "format": "date-time" } } } } } },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Download the OpenAPI specification",
+        "security": [],
+        "responses": { "200": { "description": "OpenAPI 3.0.3 JSON document" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Open interactive API documentation",
+        "security": [],
+        "responses": { "200": { "description": "Swagger UI HTML page" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/docs/init.js": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Load Swagger UI configuration",
+        "security": [],
+        "responses": { "200": { "description": "Swagger UI initialization JavaScript" }, "429": { "$ref": "#/components/responses/RateLimited" } }
+      }
+    },
+    "/api/docs/assets/swagger-ui-bundle.js": {
+      "get": { "tags": ["Health"], "summary": "Load the Swagger UI bundle", "security": [], "responses": { "200": { "description": "Swagger UI JavaScript bundle", "content": { "application/javascript": { "schema": { "type": "string" } } } }, "429": { "$ref": "#/components/responses/RateLimited" } } }
+    },
+    "/api/docs/assets/swagger-ui.css": {
+      "get": { "tags": ["Health"], "summary": "Load the Swagger UI stylesheet", "security": [], "responses": { "200": { "description": "Swagger UI stylesheet", "content": { "text/css": { "schema": { "type": "string" } } } }, "429": { "$ref": "#/components/responses/RateLimited" } } }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register a user; the first user becomes an administrator",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "email", "password"], "properties": { "name": { "type": "string", "maxLength": 100 }, "email": { "type": "string", "format": "email", "maxLength": 254 }, "password": { "type": "string", "minLength": 6, "maxLength": 72 } } } } } },
+        "responses": {
+          "201": { "description": "Registered user and JWT", "content": { "application/json": { "schema": { "type": "object", "required": ["token", "user"], "properties": { "token": { "type": "string" }, "user": { "$ref": "#/components/schemas/User" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Authenticate and receive a JWT",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email", "maxLength": 254 }, "password": { "type": "string", "minLength": 1, "maxLength": 72 } } } } } },
+        "responses": {
+          "200": { "description": "Authenticated user and JWT", "content": { "application/json": { "schema": { "type": "object", "required": ["token", "user"], "properties": { "token": { "type": "string" }, "user": { "$ref": "#/components/schemas/User" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Auth"], "summary": "Get the current user",
+        "responses": { "200": { "description": "Current user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "tags": ["Auth"], "summary": "Change the current user's password",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["currentPassword", "newPassword"], "properties": { "currentPassword": { "type": "string" }, "newPassword": { "type": "string", "minLength": 6, "maxLength": 72 } } } } } },
+        "responses": { "200": { "description": "Password updated and replacement JWT", "content": { "application/json": { "schema": { "type": "object", "properties": { "message": { "type": "string" }, "token": { "type": "string" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": ["Projects"], "summary": "List projects",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["created_at", "due_date", "name"], "default": "created_at" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+        ],
+        "responses": { "200": { "description": "Projects; pagination headers are returned when page or limit is supplied", "headers": { "X-Total-Count": { "$ref": "#/components/headers/X-Total-Count" }, "X-Page": { "$ref": "#/components/headers/X-Page" }, "X-Limit": { "$ref": "#/components/headers/X-Limit" } }, "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      },
+      "post": {
+        "tags": ["Projects"], "summary": "Create a project (administrator only)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 200 }, "description": { "type": "string", "maxLength": 5000 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "due": { "type": "string", "format": "date", "nullable": true } } } } } },
+        "responses": { "201": { "description": "Created project", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Project" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/projects/stats": {
+      "get": {
+        "tags": ["Projects"], "summary": "Get task totals by project",
+        "responses": { "200": { "description": "Per-project task totals", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": { "project_id": { "type": "string", "format": "uuid" }, "total": { "type": "integer" }, "done": { "type": "integer" } } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/projects/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/ProjectId" }],
+      "get": { "tags": ["Projects"], "summary": "Get a project", "responses": { "200": { "description": "Project", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Project" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } },
+      "put": {
+        "tags": ["Projects"], "summary": "Replace a project (administrator only)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 200 }, "description": { "type": "string", "maxLength": 5000 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "due": { "type": "string", "format": "date", "nullable": true } } } } } },
+        "responses": { "200": { "description": "Updated project", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Project" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      },
+      "delete": { "tags": ["Projects"], "summary": "Delete a project (administrator only)", "responses": { "200": { "description": "Project deleted", "content": { "application/json": { "schema": { "type": "object", "properties": { "success": { "type": "boolean" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/tasks": {
+      "get": {
+        "tags": ["Tasks"], "summary": "List and filter tasks",
+        "parameters": [
+          { "name": "projectId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["todo", "inprogress", "done"] } },
+          { "name": "priority", "in": "query", "schema": { "type": "string", "enum": ["low", "medium", "high"] } },
+          { "name": "assigneeId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "createdBy", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "labelId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["created_at", "due_date", "priority", "title"], "default": "created_at" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+        ],
+        "responses": { "200": { "description": "Tasks; pagination headers are returned when page or limit is supplied", "headers": { "X-Total-Count": { "$ref": "#/components/headers/X-Total-Count" }, "X-Page": { "$ref": "#/components/headers/X-Page" }, "X-Limit": { "$ref": "#/components/headers/X-Limit" } }, "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      },
+      "post": {
+        "tags": ["Tasks"], "summary": "Create a task",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["title", "projectId"], "properties": { "title": { "type": "string", "maxLength": 300 }, "description": { "type": "string", "maxLength": 5000 }, "projectId": { "type": "string", "format": "uuid" }, "assigneeId": { "type": "string", "format": "uuid", "nullable": true }, "priority": { "type": "string", "enum": ["low", "medium", "high"] }, "status": { "type": "string", "enum": ["todo", "inprogress", "done"] }, "due": { "type": "string", "format": "date", "nullable": true } } } } } },
+        "responses": { "201": { "description": "Created task", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/tasks/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/TaskId" }],
+      "get": { "tags": ["Tasks"], "summary": "Get a task", "responses": { "200": { "description": "Task", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } },
+      "put": {
+        "tags": ["Tasks"], "summary": "Update a task when authorized",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "title": { "type": "string", "maxLength": 300 }, "description": { "type": "string", "maxLength": 5000, "nullable": true }, "projectId": { "type": "string", "format": "uuid" }, "assigneeId": { "type": "string", "format": "uuid", "nullable": true }, "priority": { "type": "string", "enum": ["low", "medium", "high"] }, "status": { "type": "string", "enum": ["todo", "inprogress", "done"] }, "due": { "type": "string", "format": "date", "nullable": true } } } } } },
+        "responses": { "200": { "description": "Updated task", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      },
+      "delete": { "tags": ["Tasks"], "summary": "Delete a task when authorized", "responses": { "200": { "description": "Task deleted", "content": { "application/json": { "schema": { "type": "object", "properties": { "success": { "type": "boolean" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/tasks/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/TaskId" }],
+      "patch": {
+        "tags": ["Tasks"], "summary": "Change task status when authorized",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "type": "string", "enum": ["todo", "inprogress", "done"] } } } } } },
+        "responses": { "200": { "description": "Updated task", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/tasks/{taskId}/comments": {
+      "parameters": [{ "$ref": "#/components/parameters/TaskId" }],
+      "get": {
+        "tags": ["Comments"], "summary": "List comments for a task",
+        "parameters": [{ "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }, { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }],
+        "responses": { "200": { "description": "Comments; pagination headers are returned when page or limit is supplied", "headers": { "X-Total-Count": { "$ref": "#/components/headers/X-Total-Count" }, "X-Page": { "$ref": "#/components/headers/X-Page" }, "X-Limit": { "$ref": "#/components/headers/X-Limit" } }, "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Comment" } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      },
+      "post": {
+        "tags": ["Comments"], "summary": "Add a comment to a task",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["body"], "properties": { "body": { "type": "string", "minLength": 1, "maxLength": 2000 } } } } } },
+        "responses": { "201": { "description": "Created comment", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/comments/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/CommentId" }],
+      "put": {
+        "tags": ["Comments"], "summary": "Edit a comment (author only)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["body"], "properties": { "body": { "type": "string", "minLength": 1, "maxLength": 2000 } } } } } },
+        "responses": { "200": { "description": "Updated comment", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      },
+      "delete": { "tags": ["Comments"], "summary": "Delete a comment (author or administrator)", "responses": { "200": { "description": "Comment deleted", "content": { "application/json": { "schema": { "type": "object", "properties": { "success": { "type": "boolean" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/labels": {
+      "get": { "tags": ["Labels"], "summary": "List labels", "responses": { "200": { "description": "Labels", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Label" } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } } },
+      "post": {
+        "tags": ["Labels"], "summary": "Create a label (administrator only)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "color"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 30 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } } } } } },
+        "responses": { "201": { "description": "Created label", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Label" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/labels/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/LabelId" }],
+      "delete": { "tags": ["Labels"], "summary": "Delete a label (administrator only)", "responses": { "200": { "description": "Label deleted", "content": { "application/json": { "schema": { "type": "object", "properties": { "success": { "type": "boolean" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/tasks/{taskId}/labels": {
+      "parameters": [{ "$ref": "#/components/parameters/TaskId" }],
+      "put": {
+        "tags": ["Labels"], "summary": "Replace labels on a task when authorized",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["labelIds"], "properties": { "labelIds": { "type": "array", "maxItems": 10, "uniqueItems": true, "items": { "type": "string", "format": "uuid" } } } } } } },
+        "responses": { "200": { "description": "Task labels", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Label" } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/members": {
+      "get": { "tags": ["Members"], "summary": "List workspace members", "responses": { "200": { "description": "Workspace users", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/User" } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } } },
+      "post": {
+        "tags": ["Members"], "summary": "Create a user (administrator only)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "email"], "properties": { "name": { "type": "string", "maxLength": 100 }, "email": { "type": "string", "format": "email", "maxLength": 254 }, "password": { "type": "string", "minLength": 6, "maxLength": 72 }, "role": { "type": "string", "enum": ["admin", "member"] } } } } } },
+        "responses": { "201": { "description": "Created user; temporaryPassword is included when password was omitted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/members/{id}/reset-password": {
+      "parameters": [{ "$ref": "#/components/parameters/MemberId" }],
+      "post": { "tags": ["Members"], "summary": "Reset another member's password (administrator only)", "responses": { "200": { "description": "One-time temporary password", "content": { "application/json": { "schema": { "type": "object", "properties": { "temporaryPassword": { "type": "string" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/members/{id}/role": {
+      "parameters": [{ "$ref": "#/components/parameters/MemberId" }],
+      "put": {
+        "tags": ["Members"], "summary": "Change a member's role (administrator only)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["role"], "properties": { "role": { "type": "string", "enum": ["admin", "member"] } } } } } },
+        "responses": { "200": { "description": "Updated user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/members/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/MemberId" }],
+      "delete": { "tags": ["Members"], "summary": "Remove a member (administrator only)", "responses": { "200": { "description": "Member removed", "content": { "application/json": { "schema": { "type": "object", "properties": { "success": { "type": "boolean" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/activities": {
+      "get": { "tags": ["Activities"], "summary": "Get the 30 most recent activity entries", "responses": { "200": { "description": "Recent activity", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Activity" } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": ["Notifications"], "summary": "List the current user's notifications",
+        "parameters": [{ "name": "unread", "in": "query", "schema": { "type": "boolean" } }, { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }, { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } }],
+        "responses": { "200": { "description": "Notifications; pagination headers are returned when page or limit is supplied", "headers": { "X-Total-Count": { "$ref": "#/components/headers/X-Total-Count" }, "X-Page": { "$ref": "#/components/headers/X-Page" }, "X-Limit": { "$ref": "#/components/headers/X-Limit" } }, "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Notification" } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/RateLimited" }, "500": { "$ref": "#/components/responses/ServerError" } }
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": { "tags": ["Notifications"], "summary": "Count unread notifications", "responses": { "200": { "description": "Unread count", "content": { "application/json": { "schema": { "type": "object", "properties": { "count": { "type": "integer" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/notifications/{id}/read": {
+      "parameters": [{ "$ref": "#/components/parameters/NotificationId" }],
+      "patch": { "tags": ["Notifications"], "summary": "Mark a notification as read", "responses": { "200": { "description": "Updated notification", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Notification" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/notifications/read-all": {
+      "post": { "tags": ["Notifications"], "summary": "Mark all current-user notifications as read", "responses": { "200": { "description": "Number of notifications updated", "content": { "application/json": { "schema": { "type": "object", "properties": { "updated": { "type": "integer" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/dashboard/summary": {
+      "get": { "tags": ["Dashboard"], "summary": "Get dashboard totals, personal task totals, and overdue tasks", "responses": { "200": { "description": "Dashboard summary", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DashboardSummary" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    },
+    "/api/admin/export": {
+      "get": { "tags": ["Admin"], "summary": "Download a JSON workspace export (administrator only)", "responses": { "200": { "description": "Workspace export JSON" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "500": { "$ref": "#/components/responses/ServerError" } } }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "JWT bearer token" }
+    },
+    "parameters": {
+      "ProjectId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "TaskId": { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "CommentId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "LabelId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "MemberId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "NotificationId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+    },
+    "headers": {
+      "X-Total-Count": { "description": "Total number of matching records", "schema": { "type": "integer" } },
+      "X-Page": { "description": "Current one-based page number", "schema": { "type": "integer" } },
+      "X-Limit": { "description": "Maximum records per page", "schema": { "type": "integer" } }
+    },
+    "responses": {
+      "BadRequest": { "description": "Invalid request", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Authentication required or credentials invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Insufficient permissions", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Resource not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Conflict": { "description": "Resource conflicts with an existing record", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "RateLimited": { "description": "Too many requests", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "ServerError": { "description": "Unexpected server error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "ServiceUnavailable": { "description": "Database unavailable", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "example": "unhealthy" }, "error": { "type": "string" } } } } } }
+    },
+    "schemas": {
+      "Task": {
+        "type": "object", "required": ["id", "title", "project_id", "assignee_id", "priority", "status", "due_date", "created_by", "created_at", "labels"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" }, "description": { "type": "string", "nullable": true }, "project_id": { "type": "string", "format": "uuid" }, "assignee_id": { "type": "string", "format": "uuid", "nullable": true }, "priority": { "type": "string", "enum": ["low", "medium", "high"] }, "status": { "type": "string", "enum": ["todo", "inprogress", "done"] }, "due_date": { "type": "string", "format": "date", "nullable": true }, "created_by": { "type": "string", "format": "uuid" }, "created_at": { "type": "string", "format": "date-time" }, "labels": { "type": "array", "items": { "$ref": "#/components/schemas/Label" } } }
+      },
+      "Project": {
+        "type": "object", "required": ["id", "name", "description", "color", "due_date", "created_by", "created_at"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "description": { "type": "string", "nullable": true }, "color": { "type": "string" }, "due_date": { "type": "string", "format": "date", "nullable": true }, "created_by": { "type": "string", "format": "uuid" }, "created_at": { "type": "string", "format": "date-time" } }
+      },
+      "User": {
+        "type": "object", "required": ["id", "name", "email", "role"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "email": { "type": "string", "format": "email" }, "role": { "type": "string", "enum": ["admin", "member"] }, "createdAt": { "type": "string", "format": "date-time" }, "created_at": { "type": "string", "format": "date-time" }, "temporaryPassword": { "type": "string", "description": "Included only when an administrator creates a member without supplying a password" } }
+      },
+      "Comment": {
+        "type": "object", "required": ["id", "task_id", "author_id", "author_name", "body", "created_at", "updated_at"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "task_id": { "type": "string", "format": "uuid" }, "author_id": { "type": "string", "format": "uuid" }, "author_name": { "type": "string", "nullable": true }, "body": { "type": "string" }, "created_at": { "type": "string", "format": "date-time" }, "updated_at": { "type": "string", "format": "date-time" } }
+      },
+      "Label": {
+        "type": "object", "required": ["id", "name", "color"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }
+      },
+      "Notification": {
+        "type": "object", "required": ["id", "user_id", "task_id", "type", "message", "created_at", "read_at"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "user_id": { "type": "string", "format": "uuid" }, "task_id": { "type": "string", "format": "uuid", "nullable": true }, "type": { "type": "string", "enum": ["assigned", "comment", "overdue", "due_soon"] }, "message": { "type": "string" }, "created_at": { "type": "string", "format": "date-time" }, "read_at": { "type": "string", "format": "date-time", "nullable": true } }
+      },
+      "Activity": {
+        "type": "object", "required": ["id", "text", "created_at"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "text": { "type": "string" }, "created_at": { "type": "string", "format": "date-time" } }
+      },
+      "Error": { "type": "object", "required": ["error"], "properties": { "error": { "type": "string" } } },
+      "DashboardSummary": {
+        "type": "object", "required": ["totals", "my", "overdue_tasks"],
+        "properties": {
+          "totals": { "type": "object", "required": ["projects", "tasks", "done", "inprogress", "todo", "overdue"], "properties": { "projects": { "type": "integer" }, "tasks": { "type": "integer" }, "done": { "type": "integer" }, "inprogress": { "type": "integer" }, "todo": { "type": "integer" }, "overdue": { "type": "integer" } } },
+          "my": { "type": "object", "required": ["assigned", "pending"], "properties": { "assigned": { "type": "integer" }, "pending": { "type": "integer" } } },
+          "overdue_tasks": { "type": "array", "items": { "type": "object", "required": ["id", "title", "project_id", "project_name", "project_color", "assignee_id", "assignee_name", "due_date", "priority"], "properties": { "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" }, "project_id": { "type": "string", "format": "uuid" }, "project_name": { "type": "string", "nullable": true }, "project_color": { "type": "string", "nullable": true }, "assignee_id": { "type": "string", "format": "uuid", "nullable": true }, "assignee_name": { "type": "string", "nullable": true }, "due_date": { "type": "string", "format": "date", "nullable": true }, "priority": { "type": "string", "enum": ["low", "medium", "high"] } } } }
+        }
+      }
+    }
+  }
+}
